@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102a56">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Nova Quiz</title>
+<style>
+:root{--navy:#102a56;--blue:#2563eb;--ink:#172033;--muted:#667085;--bg:#f4f7fb;--line:#e4e9f2;--green:#138a54;--red:#c43d4b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(120deg,#102a56,#1d4d91);color:white;padding:22px max(18px,calc((100% - 920px)/2))}
+header h1{margin:0;font-size:1.7rem}header p{margin:3px 0 0;color:#dbeafe}
+main{max-width:920px;margin:22px auto;padding:0 16px 40px}.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 8px 25px #152b4b0a}
+h2{margin:0 0 8px;font-size:1.25rem}.muted{color:var(--muted)}.topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0}
+.topic{border:1px solid var(--line);border-radius:14px;padding:15px;text-align:left;background:white;color:var(--ink);cursor:pointer}.topic:hover,.topic:focus{border-color:var(--blue);outline:2px solid #2563eb22}
+.topic strong{display:block;font-size:1.05rem}.topic small{color:var(--muted)}
+button,select{font:inherit}button.primary{background:var(--blue);color:white;border:0;border-radius:11px;padding:11px 17px;font-weight:650;cursor:pointer}button.secondary{background:#edf3ff;color:#17408b;border:1px solid #d7e5ff;border-radius:11px;padding:10px 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.spread{justify-content:space-between}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.stat{background:#f3f6fb;border-radius:12px;padding:9px 13px;min-width:100px}.stat b{display:block;font-size:1.15rem}
+.progress{height:8px;background:#e9eef6;border-radius:20px;overflow:hidden;margin:13px 0}.progress span{display:block;height:100%;background:var(--blue);width:0}
+.option{display:block;width:100%;text-align:left;background:white;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:9px 0;cursor:pointer}.option:hover{border-color:#9bb8ed}.option.correct{border-color:var(--green);background:#edfaf3}.option.wrong{border-color:var(--red);background:#fff1f2}
+.feedback{padding:13px;border-radius:12px;margin-top:12px;background:#f2f6fc}.feedback.good{background:#edfaf3}.feedback.bad{background:#fff1f2}
+.hidden{display:none!important}.tiny{font-size:.88rem}.tag{display:inline-block;background:#eaf1ff;color:#17408b;padding:3px 9px;border-radius:20px;font-size:.78rem;font-weight:650}
+input[type=number]{padding:9px;border:1px solid var(--line);border-radius:9px;width:82px}
+footer{text-align:center;color:var(--muted);font-size:.82rem;padding:18px}
+@media(max-width:540px){header{padding:18px}main{margin:14px auto}.panel{padding:16px}}
+</style>
+</head>
+<body>
+<header><h1>✦ Nova Quiz</h1><p>Learn • Practise • Improve</p></header>
+<main>
+<section id="home" class="panel">
+ <span class="tag">SHS 1 · Additional Mathematics</span>
+ <h2 style="margin-top:12px">Welcome to Nova Quiz</h2>
+ <p class="muted">Choose a topic, practise at your own pace, or start a timed test. Questions are based on your learner manual.</p>
+ <div class="stats">
+  <div class="stat"><b id="attempts">0</b><span class="tiny muted">Questions answered</span></div>
+  <div class="stat"><b id="accuracy">0%</b><span class="tiny muted">Accuracy</span></div>
+  <div class="stat"><b id="best">0%</b><span class="tiny muted">Best test score</span></div>
+ </div>
+ <h2>Choose a topic</h2><div id="topics" class="topics"></div>
+ <div class="row"><button class="primary" id="mixed">Mixed practice</button><button class="secondary" id="exam">Timed examination · 10 questions</button></div>
+ <p class="tiny muted">Your progress is saved on this device. Online leaderboards and cross-device syncing are not connected in this first prototype.</p>
+</section>
+<section id="quiz" class="panel hidden">
+ <div class="row spread"><span id="quizTopic" class="tag"></span><strong id="timer">Untimed</strong></div>
+ <div class="progress"><span id="bar"></span></div>
+ <div class="row spread muted tiny"><span id="counter">Question 1 of 5</span><span id="modeLabel">Practice</span></div>
+ <h2 id="question" style="margin-top:18px"></h2>
+ <div id="options"></div>
+ <div id="feedback" class="feedback hidden" aria-live="polite"></div>
+ <div class="row spread" style="margin-top:16px"><button class="secondary" id="quit">Exit quiz</button><button class="primary" id="next" disabled>Next question</button></div>
+</section>
+<section id="result" class="panel hidden">
+ <span class="tag">Quiz completed</span><h2 style="margin-top:12px">Your results</h2>
+ <div class="stats"><div class="stat"><b id="score">0/0</b><span class="tiny muted">Correct answers</span></div><div class="stat"><b id="percent">0%</b><span class="tiny muted">Your score</span></div><div class="stat"><b id="duration">0:00</b><span class="tiny muted">Time used</span></div></div>
+ <p id="resultMessage"></p><button class="primary" id="homeBtn">Back to home</button>
+</section>
+</main>
+<footer>Nova Quiz · Learning tool based on the supplied learner manual</footer>
+<script>
+const BANK = [
+{topic:"Binary Operations",q:"A binary operation on a set S combines which of the following?",o:["One element of S with itself only","Two elements of S to produce an element of S","Three elements to produce any real number","Two elements from different sets"],a:1,e:"A binary operation on S takes two elements of S and, for closure, produces an element that is also in S."},
+{topic:"Binary Operations",q:"Which statement describes the commutative property?",o:["a * b = b * a","(a * b) * c = a * (b * c)","a * e = a","a * (b + c) = a*b + a*c"],a:0,e:"Commutativity means changing the order of the two operands does not change the result."},
+{topic:"Binary Operations",q:"Which equation expresses associativity?",o:["a * b = b * a","(a * b) * c = a * (b * c)","a * e = e * a = a","a * (b + c) = a*b + a*c"],a:1,e:"Associativity concerns the grouping of three operands, not their order."},
+{topic:"Binary Operations",q:"Under ordinary addition on the real numbers, the identity element is:",o:["1","−1","0","2"],a:2,e:"Adding zero to any real number leaves that number unchanged: a + 0 = 0 + a = a."},
+{topic:"Binary Operations",q:"Under ordinary multiplication on the real numbers, the identity element is:",o:["0","1","−1","10"],a:1,e:"Multiplying any real number by 1 leaves it unchanged."},
+{topic:"Binary Operations",q:"If a * b = a + 2ab, what is 5 * 7?",o:["17","35","75","70"],a:2,e:"Substitute a = 5 and b = 7: 5 + 2(5)(7) = 5 + 70 = 75."},
+{topic:"Binary Operations",q:"For a * b = a − 2b, which is true in general?",o:["The operation is commutative","The operation is not commutative","The operation is associative for all sets","The identity is always 1"],a:1,e:"a * b = a − 2b, while b * a = b − 2a. These are not generally equal."},
+{topic:"Binary Operations",q:"A table for an operation on S is closed when:",o:["Every result belongs to S","Every result is zero","The table is symmetric","There is an identity"],a:0,e:"Closure means operating on any two elements of S gives a result still in S."},
+{topic:"Sets",q:"The intersection A ∩ B contains:",o:["Elements in A or B","Elements common to both A and B","Elements outside A","Every element in the universal set"],a:1,e:"Intersection means the elements that belong to both sets."},
+{topic:"Sets",q:"The union A ∪ B contains:",o:["Only common elements","Elements in A and/or B, without repetition","Only elements outside both sets","No elements"],a:1,e:"Union combines all elements in either set, listing common elements only once."},
+{topic:"Sets",q:"If U = {1,2,3,4,5} and A = {1,2,3}, then A′ is:",o:["{1,2,3}","{1,2,3,4,5}","{4,5}","{ }"],a:2,e:"The complement contains elements in U that are not in A: {4,5}."},
+{topic:"Sets",q:"If A = {2,4,6} and B = {4,6,8}, find A ∩ B.",o:["{2,8}","{4,6}","{2,4,6,8}","{ }"],a:1,e:"The elements common to both sets are 4 and 6."},
+{topic:"Sets",q:"If A = {1,2,3} and B = {3,4}, find A ∪ B.",o:["{3}","{1,2,4}","{1,2,3,4}","{1,2,3,3,4}"],a:2,e:"The union contains every distinct element in either set: {1,2,3,4}."},
+{topic:"Sets",q:"A set with no elements is called:",o:["A singleton set","An infinite set","A null or empty set","A universal set"],a:2,e:"The empty set contains no elements and is written ∅ or { }."},
+{topic:"Sets",q:"The number of elements in a set A is called its:",o:["Complement","Cardinality","Union","Intersection"],a:1,e:"Cardinality is the number of elements in a set, written n(A)."},
+{topic:"Sets",q:"Which property is shown by A ∪ B = B ∪ A?",o:["Associative","Distributive","Commutative","Identity"],a:2,e:"The commutative property allows the order of the sets to be changed."},
+{topic:"Binomial",q:"In Pascal's triangle, the first and last numbers in every row are:",o:["0","1","2","The row number"],a:1,e:"Each row of Pascal's triangle begins and ends with 1."},
+{topic:"Binomial",q:"What are the coefficients in the expansion of (a + b)³?",o:["1, 2, 1","1, 3, 3, 1","1, 4, 6, 4, 1","1, 3, 1"],a:1,e:"The third-power row of Pascal's triangle is 1, 3, 3, 1."},
+{topic:"Binomial",q:"What is 5! (five factorial)?",o:["25","60","100","120"],a:3,e:"5! = 5 × 4 × 3 × 2 × 1 = 120."},
+{topic:"Binomial",q:"What is the coefficient of x in (2 + x)⁴?",o:["4","8","16","32"],a:3,e:"The x term is 4 × 2³ × x = 32x, so its coefficient is 32."},
+{topic:"Binomial",q:"What is the constant term in (2 + x)⁴?",o:["2","4","8","16"],a:3,e:"The constant term is 2⁴ = 16."},
+{topic:"Binomial",q:"Which formula gives the number of combinations of n items taken r at a time?",o:["n!/(n−r)!r!","n × r","n! + r!","(n−r)!/n!"],a:0,e:"The combination formula is nCr = n! / [(n−r)!r!]."},
+{topic:"Binomial",q:"What is the value of ⁴C₂?",o:["4","6","8","12"],a:1,e:"⁴C₂ = 4!/(2!2!) = 24/4 = 6."},
+{topic:"Binomial",q:"In the general term of (a + b)ⁿ, the powers of a and b add up to:",o:["n","2n","n + 1","n − 1"],a:0,e:"Each term has the form ⁿCr aⁿ⁻ʳ bʳ, so the exponents add to n."},
+{topic:"Binary Operations",q:"For a * b = a + b + 2ab, what is 3 * 4?",o:["7","19","31","35"],a:2,e:"Substitute a = 3 and b = 4: 3 + 4 + 2(3)(4) = 7 + 24 = 31."},
+{topic:"Binary Operations",q:"If a binary operation has identity element e, which condition must hold?",o:["a * e = e * a = a","a * e = 0","a * e = e","a * a = e"],a:0,e:"The identity leaves every element unchanged on either side: a * e = e * a = a."},
+{topic:"Binary Operations",q:"Under ordinary addition, the additive inverse of 8 is:",o:["8","−8","1/8","0"],a:1,e:"The additive inverse of 8 is −8 because 8 + (−8) = 0."},
+{topic:"Binary Operations",q:"If a * b = a + b + 3ab, which value of a has no inverse under this operation?",o:["0","1","−1/3","2"],a:2,e:"The inverse formula is a⁻¹ = −a/(1 + 3a). It is undefined when 1 + 3a = 0, so a = −1/3."},
+{topic:"Sets",q:"Which is the roster form of the positive even integers less than 10?",o:["{2,4,6,8}","{1,2,3,4,5,6,7,8,9}","{0,2,4,6,8,10}","{2,4,6,8,10}"],a:0,e:"The positive even integers less than 10 are 2, 4, 6 and 8."},
+{topic:"Sets",q:"If A = {1,2,3,4} and B = {3,4,5}, what is A ∩ B?",o:["{1,2,5}","{3,4}","{1,2,3,4,5}","{ }"],a:1,e:"Intersection lists only elements shared by both sets: 3 and 4."},
+{topic:"Sets",q:"If U = {1,2,3,4,5,6} and A = {2,4,6}, what is A′?",o:["{2,4,6}","{1,3,5}","{1,2,3}","{4,5,6}"],a:1,e:"The complement contains the elements of U that are not in A: {1,3,5}."},
+{topic:"Sets",q:"A set with exactly one element is called:",o:["Empty set","Infinite set","Singleton set","Universal set"],a:2,e:"A singleton (unit) set contains exactly one element."},
+{topic:"Sets",q:"If n(A)=18, n(B)=15 and n(A ∩ B)=6, find n(A ∪ B).",o:["21","27","33","39"],a:1,e:"Use n(A ∪ B) = n(A) + n(B) − n(A ∩ B) = 18 + 15 − 6 = 27."},
+{topic:"Binomial",q:"How many terms are in the expansion of (a + b)⁵?",o:["5","6","10","25"],a:1,e:"The manual states that (a + b)ⁿ has n + 1 terms. Therefore, 5 + 1 = 6."},
+{topic:"Binomial",q:"What is the coefficient of x² in the expansion of (x + 2)⁴?",o:["4","12","24","32"],a:2,e:"The x² term is ⁴C₂ x²(2)² = 6 × 4x² = 24x²."},
+{topic:"Binomial",q:"What is the value of ⁵C₀?",o:["0","1","5","10"],a:1,e:"The manual notes that nC₀ = 1 for a non-negative integer n."},
+{topic:"Binomial",q:"In the expansion of (a + b)⁴, what is the exponent of b in the third term?",o:["1","2","3","4"],a:1,e:"The expansion begins a⁴ + 4a³b + 6a²b² + ... . The third term contains b²."},
+{topic:"Binomial",q:"What is the coefficient of x³ in (2 + x)⁴?",o:["4","8","16","32"],a:1,e:"The x³ term is ⁴C₃(2)¹x³ = 4 × 2x³ = 8x³."}
+];
+const $=id=>document.getElementById(id);
+let quiz=[],index=0,correct=0,answered=0,examMode=false,seconds=0,tick=null,started=0,selectedTopic="All";
+const saved=()=>{try{return JSON.parse(localStorage.getItem("novaStats")||'{"attempts":0,"correct":0,"best":0}')}catch{return {attempts:0,correct:0,best:0}}};
+function updateStats(){let s=saved();$("attempts").textContent=s.attempts;$("accuracy").textContent=(s.attempts?Math.round(s.correct/s.attempts*100):0)+"%";$("best").textContent=s.best+"%"}
+function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
+function show(id){["home","quiz","result"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
+function makeTopics(){let topics=[["Binary Operations","Operations, properties, identity and inverse"],["Sets","Union, intersection, complements and Venn diagrams"],["Binomial","Pascal's triangle, combinations and expansion"]];$("topics").innerHTML=topics.map(([t,d])=>`<button class="topic" data-topic="${t}"><strong>${t}</strong><small>${d}</small></button>`).join("");document.querySelectorAll("[data-topic]").forEach(b=>b.onclick=()=>start(BANK.filter(q=>q.topic===b.dataset.topic),false,b.dataset.topic))}
+function start(pool,isExam,topic){quiz=shuffle(pool).slice(0,isExam?10:Math.min(8,pool.length));index=0;correct=0;answered=0;examMode=isExam;selectedTopic=topic||"Mixed practice";seconds=isExam?300:0;started=Date.now();$("quizTopic").textContent=selectedTopic;$("modeLabel").textContent=isExam?"Timed examination":"Practice";$("timer").textContent=isExam?"05:00":"Untimed";if(tick)clearInterval(tick);if(isExam)tick=setInterval(()=>{seconds--; $("timer").textContent=String(Math.floor(Math.max(0,seconds)/60)).padStart(2,"0")+":"+String(Math.max(0,seconds)%60).padStart(2,"0");if(seconds<=0){clearInterval(tick);finish()}},1000);show("quiz");render()}
+function render(){let q=quiz[index];$("counter").textContent=`Question ${index+1} of ${quiz.length}`;$("bar").style.width=(index/quiz.length*100)+"%";$("question").textContent=q.q;$("options").innerHTML=q.o.map((v,i)=>`<button class="option" data-i="${i}">${String.fromCharCode(65+i)}. ${v}</button>`).join("");$("feedback").classList.add("hidden");$("next").disabled=true;document.querySelectorAll(".option").forEach(b=>b.onclick=()=>choose(+b.dataset.i))}
+function choose(i){if($("next").disabled===false)return;let q=quiz[index],ok=i===q.a;answered++;if(ok)correct++;document.querySelectorAll(".option").forEach((b,j)=>{b.disabled=true;if(j===q.a)b.classList.add("correct");if(j===i&&!ok)b.classList.add("wrong")});let f=$("feedback");f.className="feedback "+(ok?"good":"bad");f.innerHTML=`<strong>${ok?"Correct!":"Not quite."}</strong><br>${q.e}`;f.classList.remove("hidden");$("next").disabled=false;let s=saved();s.attempts++;if(ok)s.correct++;localStorage.setItem("novaStats",JSON.stringify(s));updateStats()}
+function finish(){if(tick)clearInterval(tick);let pct=Math.round(correct/quiz.length*100),s=saved();s.best=Math.max(s.best,pct);localStorage.setItem("novaStats",JSON.stringify(s));updateStats();$("score").textContent=`${correct}/${quiz.length}`;$("percent").textContent=pct+"%";let elapsed=Math.floor((Date.now()-started)/1000);$("duration").textContent=Math.floor(elapsed/60)+":"+String(elapsed%60).padStart(2,"0");$("resultMessage").textContent=pct>=80?"Excellent work. Keep practising to maintain your progress.":pct>=50?"Good effort. Review the explanations and try again.":"Keep learning. Revisit the topic and practise again.";show("result")}
+$("next").onclick=()=>{if(index<quiz.length-1){index++;render()}else finish()};
+$("quit").onclick=()=>{if(tick)clearInterval(tick);show("home")};
+$("homeBtn").onclick=()=>show("home");
+$("mixed").onclick=()=>start(BANK,false,"Mixed practice");
+$("exam").onclick=()=>start(BANK,true,"Mixed examination");
+makeTopics();updateStats();
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+</script>
+</body></html>

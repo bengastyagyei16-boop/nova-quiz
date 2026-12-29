@@ -1,0 +1,9 @@
+{
+  "name": "Nova Quiz",
+  "short_name": "Nova Quiz",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#102a56",
+  "description": "SHS 1 Additional Mathematics quiz and practice app"
+}
